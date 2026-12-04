@@ -5,5 +5,4 @@
 ### distro: [ubuntu]
 ### -- End
 
-# Bundle: GNOME desktop customization. Ubuntu only, because these packages have no
-# Amazon Linux installer. No steps of its own.
+# Bundle: GNOME desktop customization. No steps of its own.
