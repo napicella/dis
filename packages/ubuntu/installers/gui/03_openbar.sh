@@ -186,10 +186,10 @@ openbar_set candybar false
 openbar_set autotheme-refresh false
 openbar_set set-yarutheme false
 
-# Bar background: 95% opaque, the inner ("islands") background 70%. Set only
+# Bar background: 90% opaque, the inner ("islands") background 70%. Set only
 # while nobody has, so a change made by hand or by another tool stays through
 # dis config.
-openbar_keep bgalpha 0.95
+openbar_keep bgalpha 0.9
 openbar_keep bgalpha2 0.7
 openbar_keep isalpha 0.95
 openbar_keep wmaxbar false
