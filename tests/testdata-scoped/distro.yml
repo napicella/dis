@@ -16,3 +16,4 @@ parameters:
 packages:
   - test/pkg-a
   - test/pkg-b
+  - test/pkg-c

@@ -39,6 +39,9 @@ Before running each installer script the following env vars are set:
                       distro parameter, or, for a name under the distro's
                       secrets:, the path of a file holding the secret (fetched
                       from Bitwarden Secrets Manager before any installer runs)
+  NAME              - for each name the installer lists in optional_env that
+                      the distro sets: its distro parameter. A name the distro
+                      doesn't set is left out, and the installer's default applies
 
 Each installer is run inside a wrapper that sources ~/rc/configs-generated/bash_env,
 bash_paths and bash_aliases so that exports and PATH additions from earlier

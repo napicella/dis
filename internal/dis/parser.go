@@ -2,6 +2,7 @@ package dis
 
 import (
 	"bufio"
+	"fmt"
 	"os"
 	"strings"
 )
@@ -17,7 +18,7 @@ import (
 //	### depends_on: [common/mise,common/os-libs]
 //	### distro: [ubuntu]
 //
-// List fields (depends_on, distro, requires_env, exports_env) may span
+// List fields (depends_on, distro, requires_env, optional_env, exports_env) may span
 // multiple lines. Continuation lines start with "### " and contain only the
 // rest of the list value (no key prefix):
 //
@@ -36,6 +37,7 @@ func parseManifest(path, pkgRoot, configsDir string) (Manifest, bool, error) {
 		dependsOn    []string
 		distros      []string
 		requiresEnv  []string
+		optionalEnv  []string
 		exportsEnv   []string
 		currentField string // which list field is being accumulated
 		currentRaw   string // raw accumulated value (may span lines)
@@ -54,6 +56,8 @@ func parseManifest(path, pkgRoot, configsDir string) (Manifest, bool, error) {
 			distros = parseList(currentRaw)
 		case "requires_env":
 			requiresEnv = parseList(currentRaw)
+		case "optional_env":
+			optionalEnv = parseList(currentRaw)
 		case "exports_env":
 			exportsEnv = parseList(currentRaw)
 		}
@@ -96,6 +100,10 @@ func parseManifest(path, pkgRoot, configsDir string) (Manifest, bool, error) {
 			flushField()
 			currentField = "requires_env"
 			currentRaw = val
+		} else if val, ok := parseField(content, "optional_env"); ok {
+			flushField()
+			currentField = "optional_env"
+			currentRaw = val
 		} else if val, ok := parseField(content, "exports_env"); ok {
 			flushField()
 			currentField = "exports_env"
@@ -115,12 +123,22 @@ func parseManifest(path, pkgRoot, configsDir string) (Manifest, bool, error) {
 		return Manifest{}, false, nil
 	}
 
+	// optional_env names distro parameters only: an export (pkg:VAR) needs its
+	// producer in depends_on and a glob matches nothing until set, so neither
+	// can be optional.
+	for _, name := range optionalEnv {
+		if strings.ContainsAny(name, ":*") {
+			return Manifest{}, false, fmt.Errorf("%s: optional_env takes bare parameter names, not %q", path, name)
+		}
+	}
+
 	return Manifest{
 		Provides:      provides,
 		InstallerPath: path,
 		Distros:       distros,
 		DependsOn:     dependsOn,
 		RequiresEnv:   requiresEnv,
+		OptionalEnv:   optionalEnv,
 		ExportsEnv:    exportsEnv,
 		PkgRoot:       pkgRoot,
 		ConfigsDir:    configsDir,

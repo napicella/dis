@@ -385,6 +385,21 @@ func (ic *InstallContext) envForInstaller(manifest Manifest) (map[string]string,
 		}
 		env[envVar] = val
 	}
+
+	// Optional parameters: injected when the distro sets them, scoped values
+	// first, and left out when it doesn't, so the installer's default applies.
+	for _, envVar := range manifest.OptionalEnv {
+		if _, ok := ic.Cfg.Secrets[envVar]; ok {
+			return nil, fmt.Errorf("installer %q lists secret %q in optional_env: secrets go in requires_env", manifest.Provides, envVar)
+		}
+		val := ic.scopedParameters[manifest.Provides][envVar]
+		if val == "" {
+			val = ic.parameters[envVar]
+		}
+		if val != "" {
+			env[envVar] = val
+		}
+	}
 	return env, nil
 }
 

@@ -14,8 +14,24 @@ func TestParseManifest(t *testing.T) {
 		wantDependsOn   []string
 		wantDistros     []string
 		wantRequiresEnv []string
+		wantOptionalEnv []string
 		wantExportsEnv  []string
 	}{
+		{
+			name: "optional_env",
+			script: `### -- Manifest
+### provides: gui/ddterm
+### depends_on: [gui/gnome-extensions]
+### optional_env: [DDTERM_TOGGLE_KEY,
+###                DESKTOP_LOOK]
+### distro: [ubuntu]
+### -- End
+`,
+			wantProvides:    "gui/ddterm",
+			wantDependsOn:   []string{"gui/gnome-extensions"},
+			wantDistros:     []string{"ubuntu"},
+			wantOptionalEnv: []string{"DDTERM_TOGGLE_KEY", "DESKTOP_LOOK"},
+		},
 		{
 			name: "single-line manifest",
 			script: `### -- Manifest
@@ -109,6 +125,7 @@ source $DIS_BINDING
 			assertSliceEqual(t, "DependsOn", m.DependsOn, tt.wantDependsOn)
 			assertSliceEqual(t, "Distros", m.Distros, tt.wantDistros)
 			assertSliceEqual(t, "RequiresEnv", m.RequiresEnv, tt.wantRequiresEnv)
+			assertSliceEqual(t, "OptionalEnv", m.OptionalEnv, tt.wantOptionalEnv)
 			assertSliceEqual(t, "ExportsEnv", m.ExportsEnv, tt.wantExportsEnv)
 		})
 	}

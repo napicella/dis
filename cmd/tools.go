@@ -78,6 +78,9 @@ func init() {
 
 	toolsCmd.AddCommand(renderConfigCmd)
 
+	gsettingsKeepCmd.Flags().StringVar(&gsettingsSchemaDir, "schemadir", "", "directory of the schema, when it isn't installed system-wide (as gsettings --schemadir)")
+	toolsCmd.AddCommand(gsettingsKeepCmd)
+
 	rootCmd.AddCommand(toolsCmd)
 }
 
@@ -303,6 +306,39 @@ var exportEnvCmd = &cobra.Command{
 		defer f.Close()
 
 		_, err = fmt.Fprintf(f, "%s=%s\n", exportKey, exportValue)
+		return err
+	},
+}
+
+// ── GSettings ────────────────────────────────────────────────────────────────
+
+var gsettingsSchemaDir string
+
+var gsettingsKeepCmd = &cobra.Command{
+	Use:   "gsettings-keep [--schemadir DIR] SCHEMA KEY VALUE",
+	Short: "Set a GSettings key, unless someone already set it",
+	Long: `Set KEY of SCHEMA to VALUE, like gsettings set, but only when nobody has set
+the key: when dconf has no value for it. A key another tool also writes (a
+theming tool sets opacity or colors) keeps that tool's value on every dis
+config, and a key added to an installer later still gets its value on
+machines installed before. render-config's keep, for GSettings.
+
+VALUE is in GVariant text, as gsettings set takes it: 0.9, true, "'#181818'",
+"['F12']". gsettings checks its type and range.
+
+The key's dconf path comes from the schema's .gschema.xml, found in --schemadir,
+then $XDG_DATA_HOME and $XDG_DATA_DIRS (glib-2.0/schemas). A relocatable
+schema, which has no path, is an error. Nothing is printed.
+
+Examples:
+  dis tools gsettings-keep com.github.amezin.ddterm background-opacity 0.9
+  dis tools gsettings-keep --schemadir ~/.local/share/gnome-shell/extensions/openbar@neuromorph/schemas \
+    org.gnome.shell.extensions.openbar bgalpha 0.95
+`,
+	Args: cobra.ExactArgs(3),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cmd.SilenceUsage = true
+		_, err := tools.GSettingsKeep(gsettingsSchemaDir, args[0], args[1], args[2])
 		return err
 	},
 }

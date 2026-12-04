@@ -122,6 +122,7 @@ The manifest is a comment block at the top of an installer script, between `### 
 | `distro` | yes | List of OS names this installer applies to: `[ubuntu]`, `[amazon_linux]`, `[all]` |
 | `depends_on` | no | List of `provides` names that must run before this installer |
 | `requires_env` | no | Environment variables that dis injects before running this script |
+| `optional_env` | no | Distro parameters that dis injects when the distro sets them; see [Optional parameters](#optional-parameters) |
 | `exports_env` | no | Variables this script writes to `$DIS_EXPORTS_FILE` for downstream installers |
 
 List fields may span multiple lines using continuation lines:
@@ -137,6 +138,25 @@ List fields may span multiple lines using continuation lines:
 - **Bare glob** (`FOO_*`) — all parameters matching that prefix are injected.
 - **Qualified name** (`pkg:VAR`) — value exported by a prior installer (`pkg`).
 - **Qualified glob** (`pkg:PREFIX*`) — all exports from `pkg` matching the prefix.
+
+### Optional parameters
+
+A name in `requires_env` must be set: dis stops when the distro doesn't set it. A name in `optional_env` is injected when the distro sets it, and left out when it doesn't, so the installer works with any distro and uses its own default:
+
+```bash
+### -- Manifest
+### provides: gui/ddterm
+### depends_on: [gui/gnome-extensions]
+### optional_env: [DDTERM_TOGGLE_KEY]
+### distro: [ubuntu]
+### -- End
+
+gsettings set "$SCHEMA" ddterm-toggle-hotkey "['${DDTERM_TOGGLE_KEY:-F12}']"
+```
+
+- Only bare names of distro parameters, global or scoped: a qualified name (`pkg:VAR`) or a glob (`FOO_*`) is an error, and so is a name under `secrets:`.
+- A parameter that names a file is only a string to dis: if the installer needs the file, it checks that it exists.
+- dis versions before `optional_env` read the line as part of the field above it, and stop: after `depends_on` with an unknown dependency (`t/dep]optional_env: [FOO`), after `distro` with the package not found. Update dis before using it.
 
 ### Exporting values
 
@@ -449,6 +469,22 @@ The trade-off: the template lists the keys, so a key the other tool starts writi
 
 ---
 
+## GSettings another tool also writes
+
+Some GNOME settings are written by an installer and by another tool: a theming tool sets a terminal's opacity or colors. Setting them with `gsettings set` on every `dis config` undoes the other tool, and setting them only on `dis install` leaves a key added to the installer later unset on machines already installed. `dis tools gsettings-keep` sets a key only when nobody has set it, on every run: `keep` of [config templates](#config-templates), for GSettings.
+
+```bash
+# Setup: only the installer writes it, set on every run
+gsettings set "$SCHEMA" ddterm-toggle-hotkey "['F12']"
+# Also written by the theming tool: set only when nobody has
+dis tools gsettings-keep "$SCHEMA" background-opacity 0.9
+dis tools gsettings-keep "$SCHEMA" background-color "'#181818'"
+```
+
+- **Unset** means dconf has no value for the key: `dconf read` prints nothing, where `gsettings get` prints the schema's default. After `gsettings reset`, the next run sets the key again.
+- **VALUE** is GVariant text, as `gsettings set` takes it (`0.9`, `true`, `"'#181818'"`, `"['F12']"`), and `gsettings` checks its type and range.
+- **The dconf path** comes from the schema's `.gschema.xml`, found in `--schemadir`, then `$XDG_DATA_HOME` and `$XDG_DATA_DIRS` under `glib-2.0/schemas`. A schema that isn't installed system-wide, such as one inside a GNOME Shell extension, needs `--schemadir`, as with `gsettings`. A relocatable schema, which has no path, is an error.
+
 ## Commands
 
 The `--distro` flag is optional on all commands if a [config file](#config-file) is present.
@@ -485,6 +521,7 @@ The `--distro` flag is optional on all commands if a [config file](#config-file)
 | `dis tools rm-rc-section --file FILE --name NAME` | Remove a section from a generated file (`bash_env`, `bash_paths`, `bash_aliases` or `bash_init`) |
 | `dis tools add-home-rc` | Upsert a section in `~/.bashrc` |
 | `dis tools render-config SRC DEST` | Render the template SRC to DEST, keeping values other tools wrote in DEST (see [Config templates](#config-templates)) |
+| `dis tools gsettings-keep [--schemadir DIR] SCHEMA KEY VALUE` | Set a GSettings key, unless someone already set it (see [GSettings another tool also writes](#gsettings-another-tool-also-writes)) |
 
 ---
 

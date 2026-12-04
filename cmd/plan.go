@@ -53,6 +53,9 @@ func planCmdFn(_ *cobra.Command, _ []string) error {
 		if len(m.RequiresEnv) > 0 {
 			fmt.Printf("       requires_env: %v\n", m.RequiresEnv)
 		}
+		if len(m.OptionalEnv) > 0 {
+			fmt.Printf("       optional_env: %v\n", m.OptionalEnv)
+		}
 	}
 	return nil
 }

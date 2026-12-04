@@ -388,6 +388,25 @@ func TestInstallIntegrationScopedParameters(t *testing.T) {
 			cmd:      []string{"cat", "/tmp/pkg-b-env"},
 			contains: "EXCLUSIVE_PARAM=exclusive-value",
 		},
+		{
+			desc: "pkg-c ran with an optional param the distro doesn't set",
+			cmd:  []string{"test", "-f", "/tmp/pkg-c-ran"},
+		},
+		{
+			desc:     "pkg-c received the optional global param",
+			cmd:      []string{"cat", "/tmp/pkg-c-env"},
+			contains: "GLOBAL_PARAM=global-value",
+		},
+		{
+			desc:     "pkg-c did NOT receive another package's scoped param",
+			cmd:      []string{"cat", "/tmp/pkg-c-env"},
+			contains: "EXCLUSIVE_PARAM=<unset>",
+		},
+		{
+			desc:     "pkg-c did NOT receive a param the distro doesn't set",
+			cmd:      []string{"cat", "/tmp/pkg-c-env"},
+			contains: "UNSET_PARAM=<unset>",
+		},
 	}
 
 	for _, c := range checks {

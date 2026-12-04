@@ -191,6 +191,10 @@ type Manifest struct {
 	// RequiresEnv lists the env vars this installer needs injected at runtime.
 	// Entries may be bare ("FOO") or qualified ("pkg:VAR").
 	RequiresEnv []string
+	// OptionalEnv lists distro parameters this installer uses when the distro
+	// sets them: each is injected when set and left out when not. Bare names
+	// only.
+	OptionalEnv []string
 	// ExportsEnv lists the env var names this installer exports for downstream installers.
 	ExportsEnv []string
 	// PkgRoot is the directory dis treats as the root for this package.
